@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>택시 부르기</title>
+<style>
+  :root {
+    --kakao-yellow: #FFE000;
+    --kakao-dark: #3A1D1D;
+    --bg: #FFF8E1;
+    --card-bg: #FFFFFF;
+    --selected-bg: #FFE000;
+    --selected-border: #F0B400;
+    --text-main: #1A1A1A;
+    --text-sub: #666666;
+    --text-hint: #999999;
+    --border: #E8E0CC;
+    --btn-bg: #FFE000;
+    --btn-disabled: #E0E0E0;
+    --btn-disabled-text: #AAAAAA;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 0 0 40px;
+    color: var(--text-main);
+  }
+
+  .header {
+    background: var(--kakao-yellow);
+    padding: 28px 24px 20px;
+    text-align: center;
+  }
+
+  .header-icon {
+    font-size: 44px;
+    margin-bottom: 6px;
+  }
+
+  .header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--kakao-dark);
+    letter-spacing: -0.5px;
+  }
+
+  .header p {
+    font-size: 14px;
+    color: #7A5C00;
+    margin-top: 4px;
+  }
+
+  .step-section {
+    padding: 24px 20px 0;
+  }
+
+  .step-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .step-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--kakao-dark);
+    color: var(--kakao-yellow);
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-label span {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .places-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .place-btn {
+    background: var(--card-bg);
+    border: 2.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: var(--shadow);
+    width: 100%;
+    text-align: left;
+    position: relative;
+  }
+
+  .place-btn:active {
+    transform: scale(0.97);
+  }
+
+  .place-btn.selected {
+    background: var(--kakao-yellow);
+    border-color: var(--selected-border);
+    box-shadow: 0 4px 16px rgba(255,180,0,0.35);
+  }
+
+  .place-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    background: #FFF3C4;
+  }
+
+  .place-btn.selected .place-icon {
+    background: rgba(255,255,255,0.5);
+  }
+
+  .place-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .place-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  .place-addr {
+    font-size: 13px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .place-btn.selected .place-addr {
+    color: #7A5C00;
+  }
+
+  .check-icon {
+    font-size: 22px;
+    display: none;
+    flex-shrink: 0;
+  }
+
+  .place-btn.selected .check-icon {
+    display: block;
+  }
+
+  .divider-arrow {
+    text-align: center;
+    padding: 8px 0;
+    font-size: 28px;
+    color: #CCAA00;
+  }
+
+  .selected-summary {
+    margin: 20px 20px 0;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    border: 2px solid #FFE000;
+    box-shadow: var(--shadow);
+  }
+
+  .summary-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    font-size: 15px;
+  }
+
+  .summary-row + .summary-row {
+    border-top: 1px solid #F0ECD8;
+  }
+
+  .summary-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .dot-from { background: #4CAF50; }
+  .dot-to { background: #F44336; }
+
+  .summary-label {
+    font-size: 12px;
+    color: var(--text-hint);
+    margin-bottom: 2px;
+  }
+
+  .summary-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .call-section {
+    padding: 20px 20px 0;
+  }
+
+  .call-btn {
+    width: 100%;
+    padding: 22px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 22px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .call-btn:active { transform: scale(0.97); }
+
+  .call-btn.ready {
+    background: var(--kakao-dark);
+    color: var(--kakao-yellow);
+    box-shadow: 0 6px 20px rgba(58,29,29,0.25);
+  }
+
+  .call-btn.disabled {
+    background: var(--btn-disabled);
+    color: var(--btn-disabled-text);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .hint-text {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-hint);
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  /* 설정 버튼 */
+  .settings-toggle {
+    text-align: center;
+    margin: 28px 20px 0;
+  }
+
+  .settings-toggle button {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 30px;
+    padding: 10px 20px;
+    font-size: 14px;
+    color: var(--text-sub);
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .settings-panel {
+    display: none;
+    margin: 16px 20px 0;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  .settings-panel.open { display: block; }
+
+  .settings-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 16px;
+  }
+
+  .edit-place {
+    margin-bottom: 16px;
+  }
+
+  .edit-label {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .edit-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .edit-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-main);
+    background: #FAFAFA;
+    outline: none;
+  }
+
+  .edit-input:focus {
+    border-color: #FFD000;
+    background: #FFFCE8;
+  }
+
+  .edit-input.addr { flex: 2; }
+
+  .save-btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 13px;
+    background: var(--kakao-yellow);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--kakao-dark);
+  }
+
+  .save-btn:active { transform: scale(0.98); }
+
+  .add-place-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    background: none;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--text-sub);
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .separator {
+    height: 1px;
+    background: var(--border);
+    margin: 18px 0;
+  }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: #E57373;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🚕</div>
+  <h1>택시 부르기</h1>
+  <p>버튼만 눌러도 택시가 와요</p>
+</div>
+
+<!-- STEP 1: 출발지 -->
+<div class="step-section">
+  <div class="step-label">
+    <div class="step-badge">1</div>
+    <span>어디서 타세요?</span>
+  </div>
+  <div class="places-grid" id="from-list"></div>
+</div>
+
+<div class="divider-arrow">↓</div>
+
+<!-- STEP 2: 도착지 -->
+<div class="step-section">
+  <div class="step-label">
+    <div class="step-badge">2</div>
+    <span>어디로 가세요?</span>
+  </div>
+  <div class="places-grid" id="to-list"></div>
+</div>
+
+<!-- 선택 요약 -->
+<div class="selected-summary" id="summary" style="display:none;">
+  <div class="summary-row">
+    <div class="summary-dot dot-from"></div>
+    <div>
+      <div class="summary-label">출발</div>
+      <div class="summary-value" id="summary-from">—</div>
+    </div>
+  </div>
+  <div class="summary-row">
+    <div class="summary-dot dot-to"></div>
+    <div>
+      <div class="summary-label">도착</div>
+      <div class="summary-value" id="summary-to">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- 호출 버튼 -->
+<div class="call-section">
+  <button class="call-btn disabled" id="call-btn" onclick="callTaxi()">
+    <span>🚕</span>
+    <span>택시 부르기</span>
+  </button>
+  <p class="hint-text" id="hint-text">출발지와 도착지를 먼저 선택해 주세요</p>
+</div>
+
+<!-- 장소 설정 -->
+<div class="settings-toggle">
+  <button onclick="toggleSettings()">⚙️ 장소 편집하기</button>
+</div>
+
+<div class="settings-panel" id="settings-panel">
+  <div class="settings-title">📍 출발지 수정</div>
+  <div id="from-edit-list"></div>
+  <button class="add-place-btn" onclick="addPlace('from')">＋ 출발지 추가</button>
+
+  <div class="separator"></div>
+
+  <div class="settings-title">🏁 도착지 수정</div>
+  <div id="to-edit-list"></div>
+  <button class="add-place-btn" onclick="addPlace('to')">＋ 도착지 추가</button>
+
+  <button class="save-btn" onclick="savePlaces()">💾 저장하기</button>
+</div>
+
+<script>
+const DEFAULT_PLACES = {
+  from: [
+    { icon: '🏠', name: '집', addr: '경기 수원시 영통구 광교중앙로 246', lat: 37.2795, lng: 127.0432 },
+    { icon: '🚇', name: '광교중앙역', addr: '경기 수원시 영통구 광교중앙로 170', lat: 37.2796, lng: 127.0455 }
+  ],
+  to: [
+    { icon: '🏠', name: '집', addr: '경기 수원시 영통구 광교중앙로 246', lat: 37.2795, lng: 127.0432 },
+    { icon: '🚇', name: '광교중앙역', addr: '경기 수원시 영통구 광교중앙로 170', lat: 37.2796, lng: 127.0455 },
+    { icon: '🏥', name: '병원', addr: '여기에 병원 주소 입력', lat: 37.2800, lng: 127.0400 }
+  ]
+};
+
+let places = JSON.parse(localStorage.getItem('taxi-places') || 'null') || JSON.parse(JSON.stringify(DEFAULT_PLACES));
+let sel = { from: null, to: null };
+
+function renderPlaces() {
+  renderGroup('from');
+  renderGroup('to');
+}
+
+function renderGroup(type) {
+  const container = document.getElementById(type + '-list');
+  container.innerHTML = '';
+  places[type].forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'place-btn' + (sel[type] === i ? ' selected' : '');
+    btn.innerHTML = `
+      <div class="place-icon">${p.icon}</div>
+      <div class="place-info">
+        <div class="place-name">${p.name}</div>
+        <div class="place-addr">${p.addr}</div>
+      </div>
+      <span class="check-icon">✓</span>
+    `;
+    btn.onclick = () => selectPlace(type, i);
+    container.appendChild(btn);
+  });
+}
+
+function selectPlace(type, idx) {
+  sel[type] = idx;
+  renderPlaces();
+  updateSummary();
+  updateCallBtn();
+}
+
+function updateSummary() {
+  const summaryEl = document.getElementById('summary');
+  if (sel.from !== null || sel.to !== null) {
+    summaryEl.style.display = 'block';
+    document.getElementById('summary-from').textContent = sel.from !== null ? places.from[sel.from].name : '—';
+    document.getElementById('summary-to').textContent = sel.to !== null ? places.to[sel.to].name : '—';
+  } else {
+    summaryEl.style.display = 'none';
+  }
+}
+
+function updateCallBtn() {
+  const btn = document.getElementById('call-btn');
+  const hint = document.getElementById('hint-text');
+  if (sel.from !== null && sel.to !== null) {
+    if (sel.from !== null && sel.to !== null && places.from[sel.from].name === places.to[sel.to].name && places.from[sel.from].addr === places.to[sel.to].addr) {
+      btn.className = 'call-btn disabled';
+      hint.textContent = '출발지와 도착지가 같아요 😅';
+      return;
+    }
+    btn.className = 'call-btn ready';
+    hint.textContent = '버튼을 누르면 카카오T로 이동해요';
+  } else {
+    btn.className = 'call-btn disabled';
+    if (sel.from === null && sel.to === null) hint.textContent = '출발지와 도착지를 먼저 선택해 주세요';
+    else if (sel.from === null) hint.textContent = '출발지를 선택해 주세요';
+    else hint.textContent = '도착지를 선택해 주세요';
+  }
+}
+
+function callTaxi() {
+  if (sel.from === null || sel.to === null) return;
+  const from = places.from[sel.from];
+  const to = places.to[sel.to];
+
+  // 카카오T 딥링크 시도
+  const kakaoTUrl = `kakaot://taxi?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`;
+  // 카카오맵 딥링크 (fallback)
+  const kakaoMapUrl = `kakaomap://route?sp=${from.lat},${from.lng}&ep=${to.lat},${to.lng}&by=CAR`;
+  // 웹 fallback
+  const webUrl = `https://map.kakao.com/link/to/${encodeURIComponent(to.name)},${to.lat},${to.lng}`;
+
+  // 앱 실행 시도: 카카오T → 카카오맵 → 웹
+  const tryOpen = (url, fallback) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    iframe.src = url;
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+      if (fallback) window.location.href = fallback;
+    }, 1500);
+  };
+
+  window.location.href = kakaoTUrl;
+  setTimeout(() => { window.location.href = kakaoMapUrl; }, 1800);
+  setTimeout(() => { window.location.href = webUrl; }, 3600);
+}
+
+// ---- 설정 패널 ----
+function toggleSettings() {
+  const panel = document.getElementById('settings-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) renderEditForms();
+}
+
+function renderEditForms() {
+  renderEditGroup('from');
+  renderEditGroup('to');
+}
+
+function renderEditGroup(type) {
+  const container = document.getElementById(type + '-edit-list');
+  container.innerHTML = '';
+  places[type].forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'edit-place';
+    div.innerHTML = `
+      <div class="edit-label">
+        <span>${type === 'from' ? '출발지' : '도착지'} ${i + 1}</span>
+      </div>
+      <div class="edit-row">
+        <input class="edit-input" style="width:52px;flex:none;" placeholder="아이콘" value="${p.icon}" data-type="${type}" data-idx="${i}" data-field="icon">
+        <input class="edit-input" placeholder="장소 이름" value="${p.name}" data-type="${type}" data-idx="${i}" data-field="name">
+        <button class="remove-btn" onclick="removePlace('${type}', ${i})">✕</button>
+      </div>
+      <div class="edit-row">
+        <input class="edit-input addr" placeholder="주소" value="${p.addr}" data-type="${type}" data-idx="${i}" data-field="addr">
+      </div>
+      <div class="edit-row">
+        <input class="edit-input" placeholder="위도 (예: 37.2795)" value="${p.lat}" data-type="${type}" data-idx="${i}" data-field="lat">
+        <input class="edit-input" placeholder="경도 (예: 127.0432)" value="${p.lng}" data-type="${type}" data-idx="${i}" data-field="lng">
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  // 입력 시 즉시 반영
+  container.querySelectorAll('.edit-input').forEach(input => {
+    input.addEventListener('input', e => {
+      const { type, idx, field } = e.target.dataset;
+      let val = e.target.value;
+      if (field === 'lat' || field === 'lng') val = parseFloat(val) || val;
+      places[type][parseInt(idx)][field] = val;
+    });
+  });
+}
+
+function addPlace(type) {
+  places[type].push({ icon: '📍', name: '새 장소', addr: '주소를 입력하세요', lat: 37.2800, lng: 127.0430 });
+  renderEditForms();
+}
+
+function removePlace(type, idx) {
+  if (places[type].length <= 1) { alert('최소 1개는 있어야 해요'); return; }
+  places[type].splice(idx, 1);
+  if (sel[type] >= places[type].length) sel[type] = null;
+  renderEditForms();
+  renderPlaces();
+  updateSummary();
+  updateCallBtn();
+}
+
+function savePlaces() {
+  localStorage.setItem('taxi-places', JSON.stringify(places));
+  sel = { from: null, to: null };
+  renderPlaces();
+  updateSummary();
+  updateCallBtn();
+  document.getElementById('settings-panel').classList.remove('open');
+  alert('✅ 저장되었습니다!');
+}
+
+// 초기 렌더
+renderPlaces();
+updateCallBtn();
+</script>
+</body>
+</html>

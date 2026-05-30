@@ -541,28 +541,21 @@ function callTaxi() {
   const from = places.from[sel.from];
   const to = places.to[sel.to];
 
-  // 카카오T 딥링크 시도
-  const kakaoTUrl = `kakaot://taxi?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`;
-  // 카카오맵 딥링크 (fallback)
-  const kakaoMapUrl = `kakaomap://route?sp=${from.lat},${from.lng}&ep=${to.lat},${to.lng}&by=CAR`;
-  // 웹 fallback
-  const webUrl = `https://map.kakao.com/link/to/${encodeURIComponent(to.name)},${to.lat},${to.lng}`;
+  // 카카오맵 앱 딥링크 (출발지→도착지 경로, 택시 탭 포함)
+  // kakaomap://route 는 공식 지원 스킴
+  const kakaoMapDeep = `kakaomap://route?sp=${from.lat},${from.lng}&ep=${to.lat},${to.lng}&by=CAR`;
 
-  // 앱 실행 시도: 카카오T → 카카오맵 → 웹
-  const tryOpen = (url, fallback) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    document.body.appendChild(iframe);
-    iframe.src = url;
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-      if (fallback) window.location.href = fallback;
-    }, 1500);
-  };
+  // 카카오맵 웹 링크 (앱 없을 때 fallback)
+  // /actions/publicTransit 엔드포인트: 출발지·도착지 이름+좌표 모두 전달
+  const kakaoMapWeb = `https://map.kakao.com/link/to/${encodeURIComponent(to.name)},${to.lat},${to.lng}/from/${encodeURIComponent(from.name)},${from.lat},${from.lng}`;
 
-  window.location.href = kakaoTUrl;
-  setTimeout(() => { window.location.href = kakaoMapUrl; }, 1800);
-  setTimeout(() => { window.location.href = webUrl; }, 3600);
+  // 1) 앱 딥링크 시도
+  window.location.href = kakaoMapDeep;
+
+  // 2) 1.5초 후에도 앱이 안 열리면 웹으로 fallback
+  setTimeout(() => {
+    window.location.href = kakaoMapWeb;
+  }, 1500);
 }
 
 // ---- 설정 패널 ----
